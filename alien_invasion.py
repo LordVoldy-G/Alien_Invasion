@@ -85,8 +85,15 @@ class AlienInvasion:
             if bullet.rect.bottom <= 0:
                 self.bullets.remove(bullet)
 
-        #Check for any bullets that have hit aliens. If so, get rid of the bullet and the alien.
+        self._check_bullet_alien_collisions()  # Check for bullet-alien collisions
+
+    def _check_bullet_alien_collisions(self):
+        """Respond to collisions."""
         collisions = pygame.sprite.groupcollide(self.bullets, self.aliens, True, True)
+
+        if not self.aliens:
+            self.bullets.empty()  # Destroy existing bullets
+            self._create_fleet()  # Create a new fleet of aliens
 
     def _create_alien(self, x_position, y_position):
         """Create a single alien and place it in the row."""
@@ -126,6 +133,10 @@ class AlienInvasion:
         """Check if the fleet is at the edge, then update the positions."""
         self._check_fleet_edges()  # Check if any aliens have reached the edge of the screen
         self.aliens.update()  # Update alien positions
+
+        if pygame.sprite.spritecollideany(self.ship, self.aliens):
+            print("Ship hit!") 
+            
 
     def _update_screen(self):
         """Update images on the screen, and flip to the new screen."""
