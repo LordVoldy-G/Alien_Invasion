@@ -1,10 +1,12 @@
 import sys
 import pygame
+from time import sleep
 
 from settings import Settings
 from ship import Ship
 from bullet import Bullet
 from alien import Alien
+from game_stats import GameStats
 
 class AlienInvasion:
     """Overall class to manage game assets and behavior."""
@@ -19,6 +21,8 @@ class AlienInvasion:
         self.settings.screen_height = self.screen.get_rect().height
         pygame.display.set_caption("Alien Invasion")
 
+        self.stats = GameStats(self)  # Create an instance to store game statistics
+
         self.clock = pygame.time.Clock()
 
         self.bg_color = self.settings.bg_color
@@ -29,15 +33,17 @@ class AlienInvasion:
 
         self._create_fleet()  # Create the fleet of aliens
 
+        self.game_active = True  # Start the game in an active state
+
     def run_game(self):
         """Start the main loop for the game."""
         while True:
             self._check_events()
-            self.ship.update()
 
-            self._update_bullets()
-
-            self._update_aliens()
+            if self.game_active:
+                self.ship.update()
+                self._update_bullets()
+                self._update_aliens()
               
             self._update_screen()
             self.clock.tick(60)  
@@ -129,14 +135,36 @@ class AlienInvasion:
             alien.rect.y += self.settings.fleet_drop_speed
         self.settings.fleet_direction *= -1  # Change direction
 
+    def _ship_hit(self):
+        """Respond to the ship being hit by an alien."""
+        if self.stats.ships_left > 0:
+            self.stats.ships_left -= 1  # Decrement ships_left
+            self.bullets.empty() 
+            self.aliens.empty() 
+    
+            self._create_fleet()  
+            self.ship.center_ship()  
+    
+            sleep(0.5)  # Pause
+        else:
+            self.stats.game_active = False 
+
+    def _check_aliens_bottom(self):
+        """Check if any aliens have reached the bottom of the screen."""
+        for alien in self.aliens.sprites():
+            if alien.rect.bottom >= self.settings.screen_height:
+                self._ship_hit()  # Treat this the same as if the ship got hit
+                break
+
     def _update_aliens(self):
         """Check if the fleet is at the edge, then update the positions."""
         self._check_fleet_edges()  # Check if any aliens have reached the edge of the screen
         self.aliens.update()  # Update alien positions
 
         if pygame.sprite.spritecollideany(self.ship, self.aliens):
-            print("Ship hit!") 
-            
+            self._ship_hit()
+
+        self._check_aliens_bottom()  # Check if any aliens have reached the bottom of the screen
 
     def _update_screen(self):
         """Update images on the screen, and flip to the new screen."""
